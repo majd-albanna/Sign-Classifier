@@ -240,6 +240,38 @@ def predict_image(image, model):
         warning = "The drawing contains separate strokes. Check the joins and the predicted class."
     elif scores[predicted] < .55:
         warning = "The leading model score is low."
+
+    # Resolve close Circle/Square/Diamond predictions using the silhouette.
+    shape_ids = np.array([2, 4, 5])
+    if predicted in (2, 4, 5) and components == 1:
+        shape_scores = scores[shape_ids]
+        best_two = np.sort(shape_scores)[-2:]
+        if best_two[0] >= 0.20 and best_two[1] - best_two[0] <= 0.25:
+            rows, cols = np.nonzero(grid)
+            angles = np.arange(16) * np.pi / 16
+            axes = np.array([np.cos(angles), np.sin(angles)])
+            x = cols / max(int(np.ptp(cols)), 1)
+            y = rows / max(int(np.ptp(rows)), 1)
+            widths = np.ptp(np.column_stack((x, y)) @ axes, axis=0)
+            widths /= max(widths.mean(), 1e-6)
+
+            angles = angles - np.deg2rad(np.arange(-15, 16, 5))[:, None]
+            cosine, sine = np.abs(np.cos(angles)), np.abs(np.sin(angles))
+            square = cosine + sine
+            diamond = np.maximum(cosine, sine)
+            square /= square.mean(axis=1, keepdims=True)
+            diamond /= diamond.mean(axis=1, keepdims=True)
+            errors = np.array([
+                np.mean((widths - 1) ** 2),
+                np.min(np.mean((square - widths) ** 2, axis=1)),
+                np.min(np.mean((diamond - widths) ** 2, axis=1)),
+            ])
+            first, second = np.argsort(errors)[:2]
+            candidate = int(shape_ids[first])
+            if candidate != predicted and scores[candidate] >= 0.20 and errors[first] <= 0.65 * errors[second]:
+                predicted = candidate
+                warning = "Close shape prediction resolved using the image outline."
+
     return predicted, scores, warning
 
 
@@ -565,7 +597,7 @@ def fit(features, labels, seed=42):
     scale = np.maximum(features.std(axis=0), 1e-6)
     inputs = (features - mean) / scale
     weights = {"W1": rng.normal(0, np.sqrt(2 / FEATURES), (FEATURES, HIDDEN)),
-               "b1": np.zeros(HIDDEN), "W2": rng.normal(0, np.sqrt(1 / HIDDEN), (HIDDEN, 10)),
+               "b1": np.zeros(HIDDEN), "W2": rng.normal(0, np.sqrt(2 / HIDDEN), (HIDDEN, 10)),
                "b2": np.zeros(10)}
     first = {k: np.zeros_like(v) for k, v in weights.items()}
     second = {k: np.zeros_like(v) for k, v in weights.items()}
@@ -605,4 +637,3 @@ if __name__ == "__main__":
         train()
     else:
         raise SystemExit("MODE must be 'test' or 'train'.")
-
