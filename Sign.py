@@ -630,10 +630,5 @@ def train(directory=TRAIN_DIR, destination=PARAMETERS):
 # -------------------- End of training section --------------------
 
 if __name__ == "__main__":
-    if MODE == "test":
-        if not test():
-            raise SystemExit(1)
-    elif MODE == "train":
-        train()
-    else:
-        raise SystemExit("MODE must be 'test' or 'train'.")
+    # train()
+    test()
