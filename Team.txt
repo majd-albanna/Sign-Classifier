@@ -1,0 +1,14 @@
+Sign Classifier - Team Information
+
+Name: Majd Aldin Albanna\
+University ID: 2332315
+
+Name: Hala Jadoo\
+University ID: 2336320
+
+Name: Layan  Albajjeh\
+University ID: 2334440
+
+Status: Runs (testing mode with saved parameters)\
+Testing Accuracy: 96.60% \
+Training Accuracy: 99.93%&#x20;
