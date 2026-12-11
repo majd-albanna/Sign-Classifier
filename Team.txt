@@ -11,4 +11,4 @@ University ID: 2334440
 
 Status: Runs (testing mode with saved parameters)\
 Testing Accuracy: 96.60% \
-Training Accuracy: 99.93%&#x20;
+
